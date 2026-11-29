@@ -106,6 +106,7 @@ class LearnScreensTest extends TestCase
             ->assertJsonPath('result', [
                 'card_id' => $this->card->id, 'typed' => 'Hund', 'correct' => false, 'cards_left' => 1,
                 'prompt' => 'dog', 'expected' => 'der Hund', 'notes' => 'male', 'examples' => 'Der Hund bellt.',
+                'prompt_examples' => 'The dog barks.',
             ]);
 
         $this->assertSame(2, LearnerCard::sole()->retry);

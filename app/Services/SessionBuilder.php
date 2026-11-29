@@ -35,6 +35,51 @@ class SessionBuilder
         }
     }
 
+    /**
+     * Words the learner picked in the vocabulary (§6.7) become active, so the next session
+     * includes them (§8.2 step 1). A learned card loses its `learned_session`, as if it were
+     * released. Cards that are already active, or not of this language pair, are skipped.
+     *
+     * @param  array<int, int>  $cardIds
+     * @return array{added: int, active: int} How many were added, and how many were already active
+     */
+    public function addToNextSession(User $user, int $fromId, int $toId, array $cardIds): array
+    {
+        return DB::transaction(function () use ($user, $fromId, $toId, $cardIds) {
+            $cards = Card::whereKey($cardIds)->forLanguagePair($fromId, $toId)->pluck('id');
+            $progress = LearnerCard::where('user_id', $user->id)
+                ->where('from_lang_id', $fromId)
+                ->whereIn('card_id', $cards)
+                ->get()
+                ->keyBy('card_id');
+            $added = 0;
+
+            foreach ($cards as $cardId) {
+                // createOrFirst: if a parallel request (another tab, or a session being built)
+                // created the record since the read above, this finds it instead of failing.
+                $record = $progress[$cardId] ?? LearnerCard::createOrFirst(
+                    ['user_id' => $user->id, 'card_id' => $cardId, 'from_lang_id' => $fromId],
+                    ['retry' => 1],
+                );
+
+                if ($record->wasRecentlyCreated) {
+                    $added++;
+
+                    continue;
+                }
+
+                if ($record->retry > 0) {
+                    continue;
+                }
+
+                $record->fill(['retry' => 1, 'learned_session' => null])->save();
+                $added++;
+            }
+
+            return ['added' => $added, 'active' => $cards->count() - $added];
+        });
+    }
+
     public function openSession(User $user, int $fromId, int $toId): ?StudySession
     {
         return StudySession::where('user_id', $user->id)

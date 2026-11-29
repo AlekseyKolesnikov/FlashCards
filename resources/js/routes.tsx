@@ -14,6 +14,8 @@ import LanguageEdit, { loader as languageEditLoader } from './pages/admin/Langua
 import Languages, { loader as languagesLoader } from './pages/admin/Languages';
 import LearnSession, { loader as learnSessionLoader } from './pages/learn/LearnSession';
 import LearnStart, { loader as learnStartLoader } from './pages/learn/LearnStart';
+import Vocabulary, { loader as vocabularyLoader } from './pages/learn/Vocabulary';
+import VocabularyCard, { loader as vocabularyCardLoader } from './pages/learn/VocabularyCard';
 import Settings, { loader as settingsLoader } from './pages/Settings';
 
 /** Screens of the app, below /app (SPECIFICATION.md §10.2). */
@@ -40,6 +42,8 @@ export const routes: RouteObject[] = [
 
                     { path: 'learn', element: <LearnStart />, loader: learnStartLoader },
                     { path: 'learn/sessions/:id', element: <LearnSession />, loader: learnSessionLoader },
+                    { path: 'vocabulary', element: <Vocabulary />, loader: vocabularyLoader },
+                    { path: 'vocabulary/:id', element: <VocabularyCard />, loader: vocabularyCardLoader },
                     { path: 'settings', element: <Settings />, loader: settingsLoader },
 
                     { path: 'admin', loader: () => redirect('/admin/cards') },

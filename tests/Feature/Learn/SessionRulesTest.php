@@ -18,6 +18,7 @@ use Tests\TestCase;
  */
 class SessionRulesTest extends TestCase
 {
+    use RacesProgressInserts;
     use RefreshDatabase;
 
     private User $learner;
@@ -230,6 +231,19 @@ class SessionRulesTest extends TestCase
 
         $this->assertFalse(app(ProgressService::class)->answer($session, $dog->id, 'dog-de')['correct']);
         $this->assertTrue(app(ProgressService::class)->answer($session, $dog->id, 'DOG')['correct']);
+    }
+
+    public function test_a_word_added_while_the_session_is_built_comes_in(): void
+    {
+        $cat = $this->card('cat');
+        // The learner adds the word in the vocabulary between the build's read and its write.
+        $this->raceNextProgressInsert(retry: 1);
+
+        $session = $this->start();
+
+        $this->assertNotNull($session);
+        $this->assertSame([$cat->id], $session->cards()->pluck('card_id')->all());
+        $this->assertSame(1, $this->retry($cat));
     }
 
     public function test_no_session_without_cards(): void

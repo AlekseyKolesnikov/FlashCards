@@ -1,4 +1,8 @@
+@if ($fromVocabulary)
+{!! $reporter->username !!} reported a mistake in a card of the vocabulary. The suggested translation is in {!! $toLang->name !!}.
+@else
 {!! $reporter->username !!} reported a mistake in a card while learning {!! $fromLang->name !!} → {!! $toLang->name !!}.
+@endif
 
 Card: {!! $cardUrl !!}
 

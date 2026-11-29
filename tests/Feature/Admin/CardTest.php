@@ -71,7 +71,7 @@ class CardTest extends TestCase
         $fr = Language::factory()->create(['code' => 'fr']);
         $this->card('dog', 'der Hund', ['complexity' => 1]);
         $this->card('cat', 'die Katze', ['complexity' => 2]);
-        Card::factory()->create(['lang1_id' => $fr->id, 'word1' => 'chien', 'lang2_id' => $this->en->id, 'word2' => 'hound']);
+        Card::factory()->create(['lang1_id' => $fr->id, 'word1' => 'chien', 'lang2_id' => $this->en->id, 'word2' => 'hound', 'complexity' => 3]);
         $this->actingAs($this->admin);
 
         $this->getJson('/api/admin/cards')
@@ -94,6 +94,9 @@ class CardTest extends TestCase
         $this->assertSame(['die Katze'], $this->listed('q=mieze&notes=1'));
 
         $this->assertSame(['der Hund', 'die Katze', 'hound'], $this->listed('sort=word2&dir=asc'));
+
+        // Array parameters are ignored, not a server error.
+        $this->assertCount(3, $this->listed('pair[]=1-2&q[]=hund'));
     }
 
     public function test_lists_50_cards_per_page(): void

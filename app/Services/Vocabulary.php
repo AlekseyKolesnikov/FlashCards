@@ -83,6 +83,27 @@ class Vocabulary
     }
 
     /**
+     * Cards matching the filters of the card list and the vocabulary (§5.1, §6.7): language pair
+     * (in either order), complexity and a search in both words, optionally also in both notes,
+     * which often hold alternative translations.
+     *
+     * @param  array{int, int}|null  $pair
+     * @return Builder<Card>
+     */
+    public function filtered(?array $pair, ?int $complexity, string $search, bool $inNotes): Builder
+    {
+        $columns = $inNotes ? ['word1', 'word2', 'notes1', 'notes2'] : ['word1', 'word2'];
+
+        return Card::query()
+            ->when($pair, fn (Builder $q) => $q->forLanguagePair(...$pair))
+            ->when($complexity, fn (Builder $q) => $q->where('cards.complexity', $complexity))
+            ->when($search !== '', function (Builder $q) use ($search, $columns) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $q->whereAny(array_map(fn ($column) => "cards.{$column}", $columns), 'like', $like);
+            });
+    }
+
+    /**
      * Update a card. Changing its languages resets learners' progress for it;
      * swapping the two sides keeps it.
      *
@@ -172,6 +193,28 @@ class Vocabulary
     }
 
     /**
+     * Every direction that has cards: each language pair in both orders (§6.1), sorted by the
+     * names of the "from" and then the "to" language.
+     *
+     * @return list<array{Language, Language}>
+     */
+    public function directions(): array
+    {
+        $languages = Language::all()->keyBy('id');
+        $directions = [];
+
+        foreach ($this->languagePairs() as $pair) {
+            [$a, $b] = $this->parsePairKey($pair['key']);
+            $directions[] = [$languages[$a], $languages[$b]];
+            $directions[] = [$languages[$b], $languages[$a]];
+        }
+
+        usort($directions, fn ($x, $y) => [$x[0]->name, $x[1]->name] <=> [$y[0]->name, $y[1]->name]);
+
+        return $directions;
+    }
+
+    /**
      * How many cards each language pair has, for the landing page. Language names are in
      * alphabetical order within a pair, and the pairs are sorted by them.
      *
@@ -198,13 +241,13 @@ class Vocabulary
     }
 
     /**
-     * Parse a "3-7" language pair key.
+     * Parse a "3-7" language pair key. Anything else, such as an array from ?pair[]=, is ignored.
      *
      * @return array{int, int}|null
      */
-    public function parsePairKey(?string $key): ?array
+    public function parsePairKey(mixed $key): ?array
     {
-        if (! $key || ! preg_match('/^(\d+)-(\d+)$/', $key, $m)) {
+        if (! is_string($key) || ! preg_match('/^(\d+)-(\d+)$/', $key, $m)) {
             return null;
         }
 

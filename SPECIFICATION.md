@@ -13,9 +13,9 @@ Version 1 is web-only. It must run on PHP shared hosting and locally under XAMPP
 | Role | Can | Cannot |
 |---|---|---|
 | Admin | Manage languages and cards, import and export, and everything a learner can | — |
-| Learner | Learn, change own learning settings and password | Edit the vocabulary, see other learners' data |
+| Learner | Learn, browse the vocabulary, change own learning settings and password | Edit the vocabulary, see other learners' data |
 
-- There is one vocabulary. Learners see it only through learn mode.
+- There is one vocabulary. Learners see it in learn mode and on the read-only vocabulary screen (§6.7).
 - Learners are isolated: each has their own progress, sessions and settings. An admin who learns is treated as one more learner.
 - Admins learn so they can fix translations they find wrong while studying (§6.3). Letting other users edit cards comes later (§11).
 - Roles are checked on the server for every request, not only hidden in the UI.
@@ -157,10 +157,10 @@ The language B side is not sent to the browser before the answer is submitted.
 - A correct or incorrect mark.
 - On a wrong answer or "I don't know": the learner's answer and the correct answer.
 - On a correct answer: the stored word as well, so the learner sees its exact spelling.
-- The notes and examples in language B.
+- The notes and examples in language B, then the examples in language A, so both sides of each example can be compared.
 - **Next** (Enter).
 - For an admin: **Edit card**. It opens the card form (§5.2) over this screen. Saving shows the updated card here; cancelling closes the form.
-- For everyone: **Report a mistake**. It opens a form over this screen with **Correct translation** (in language B) and **Comment**. At least one of them is required; both may be given. Sending emails the report to the first admin (the admin with the lowest ID that has an email address). The email contains the learner's username, the direction, both words, the suggested translation and the comment, and a link to the card in the admin card form. Its Reply-To is the learner's email address. A learner can report only cards of their own session, at most 6 reports per minute. If the email cannot be sent, the form says so and stays open.
+- For everyone: **Report a mistake**. It opens a form over this screen with **Correct translation** (in language B) and **Comment**. At least one of them is required; both may be given. Sending emails the report to the first admin (the admin with the lowest ID that has an email address). The email contains the learner's username, the direction, both words, the suggested translation and the comment, and a link to the card in the admin card form. Its Reply-To is the learner's email address. From this screen a learner can report only cards of their own session. Any card can be reported from the vocabulary (§6.7). A user can send at most 6 reports per minute, from both places together. If the email cannot be sent, the form says so and stays open.
 
 ### 6.4 Session end
 
@@ -174,6 +174,24 @@ The learner can leave at any time. Progress is saved after every answer, and the
 ### 6.6 Repeated submissions
 
 Each answer request carries the card ID. The server accepts it only when that card is first in the queue. A repeated request is ignored and the learner sees the current question, so the retry counter is never changed twice for one answer. The Submit button is disabled while an answer is being sent.
+
+### 6.7 Vocabulary
+
+A read-only view of the vocabulary for every logged-in user, under **Vocabulary** in the header. Each direction on the start page (§6.1) links to it with that direction chosen.
+
+- **List.** The same filters as the admin card list (§5.1), except that the first one is a direction instead of a language pair, with **All languages** as the default. Search in both words, optionally in both notes. Sort by either word or complexity. 50 cards per page.
+  - With a direction, each card is shown from that side: the "from" word, the "to" word and the complexity, plus the learner's status in that direction: **New**, **Learning** (active) or **Learned**.
+  - Without one, the cards are shown as stored: language 1, word 1, language 2, word 2, complexity. There is no status.
+- **Card.** Clicking a word opens the card: both words with their notes and examples, the "from" side of the list first; the learner's status in both directions; **Report a mistake**; and, for an admin, **Edit card**, which opens the card form (§5.2).
+- **Report a mistake.** The same form as on the result screen (§6.3), with one more field: the language the correct translation is in, by default the second side shown. The email says the report came from the vocabulary.
+- **Add to next session.** With a direction chosen, the learner ticks cards and adds them to their next session in that direction. On the card, each direction has its own button. Adding makes a card active (§8.1):
+  - a new card gets a progress record with retry = 1
+  - a learned card gets retry = 1 and an empty `learned_session`, as if it were released
+  - an active card is skipped: it comes in every session anyway. Its checkbox and button are disabled.
+
+  At most 50 cards can be added at once, one page of the list.
+
+  Active cards are always included in a new session (§8.2 step 1), so every added card comes in the next one, even if that makes it longer than S. An open session is not changed; the cards come in the session after it. Adding cannot be undone.
 
 ## 7. Answer checking
 
@@ -217,7 +235,7 @@ Counts as a wrong answer.
 ### 8.1 Progress record
 
 Each learner has a progress record for every card and direction they have studied:
-- `retry`: an integer ≥ 0, created as 1 when the card first enters a session in that direction.
+- `retry`: an integer ≥ 0, created as 1 when the card first enters a session in that direction, or when the learner adds it from the vocabulary (§6.7).
 - `learned_session`: the number of the session in which `retry` last reached 0. Empty while the card is active.
 
 Sessions are numbered separately for each learner and direction: 1, 2, 3, and so on.
@@ -228,7 +246,7 @@ A learned card is **released** back to the pool after P sessions: when the new s
 
 Inputs: the learner's session size S and postponement P (§9.2), and the new session's number.
 
-1. Take **all active cards** (retry > 0). They are always included, even if there are more than S. That can only happen after the learner lowers S.
+1. Take **all active cards** (retry > 0). They are always included, even if there are more than S. That happens after the learner lowers S, or adds words from the vocabulary (§6.7).
 2. Fill up to S cards from the **pool**: new cards and released cards together, lowest complexity first, in random order within one complexity. When a complexity level runs out, continue with the next one.
    - A new card gets a progress record with retry = 1.
    - A released card gets retry = 1 and an empty `learned_session`.
@@ -297,7 +315,7 @@ Each learner sets these on a Settings page:
 
 Every screen of a logged-in user has a header with:
 - the app name, linking to the user's start page (admin: card list; learner: learn start page)
-- the main links: **Cards**, **Languages** and **Import / export** for admins, and **Learn** for everyone
+- the main links: **Cards**, **Languages** and **Import / export** for admins, and **Learn** and **Vocabulary** for everyone
 - on the right, the username. Clicking it opens a menu with **Settings** and **Log out**. The menu closes on a click outside it, on Escape, and after an item is chosen.
 - next to the username, a button that switches between the light and dark theme. Light is the default.
 
@@ -314,8 +332,8 @@ The landing page has the same theme button in its header. The theme is kept in a
 - **User interface**: a React single-page app in TypeScript, built with Vite and routed with React Router. It keeps the plain CSS; there is no CSS framework.
 - **The build runs on the developer's machine** (`npm run build`). The server needs no Node.js, so deployment is still a file upload.
 - **PHP extensions**: `intl` (for `Normalizer`), `mbstring`, `pdo_mysql`. In XAMPP, `extension=intl` must be enabled in `php.ini`.
-- **Business logic** lives in plain classes that controllers call: `AnswerChecker`, `SessionBuilder`, `ProgressService`, `Vocabulary`, `CardImporter`, `CsvReader`, `AnkiReader`.
-- **Tests**: unit tests (PHPUnit) cover at least the table in §7.2 and the walk-through in §8.4. Feature tests cover every API endpoint.
+- **Business logic** lives in plain classes that controllers call: `AnswerChecker`, `SessionBuilder`, `ProgressService`, `Vocabulary`, `CardReporter`, `CardImporter`, `CsvReader`, `AnkiReader`.
+- **Tests**: unit tests (PHPUnit) cover at least the table in §7.2 and the walk-through in §8.4. Feature tests cover every API endpoint. Vitest tests cover navigation between screens that the API cannot see, such as links back to filtered lists.
 
 ### 10.2 Pages and URLs
 
@@ -446,4 +464,7 @@ These are accepted for v1 on purpose. They will be revisited once the app has be
 11. **Reloading the result screen skips to the next question.** The result is kept in the browser only; the answer itself is saved.
 12. **The email links back to the address the request came from.** Behind a proxy that changes the host or scheme, `APP_URL` and Laravel's trusted proxies must be configured.
 13. **The theme is kept per device, not per account.** It does not follow the user to another browser, and it does not follow the system's dark mode.
-14. **Card reports are not stored.** They exist only as emails to the first admin. Other admins do not get them, and nothing marks a card as reported or a report as handled. Reports can only be sent from the result screen, not from the session summary.
+14. **Card reports are not stored.** They exist only as emails to the first admin. Other admins do not get them, and nothing marks a card as reported or a report as handled. Reports can only be sent from the result screen and the vocabulary, not from the session summary.
+15. **The vocabulary shows both sides of every card.** A learner can look up an answer there, although the question screen holds the answer back (§6.2). The app is for self-study, so this is accepted.
+16. **Added words are not limited by the session size.** Adding many words from the vocabulary makes the next session that long (§6.7).
+17. **Adding cannot be undone.** A learned card that is added loses its `learned_session`, and a new card that is added counts as learning before the learner has seen it.

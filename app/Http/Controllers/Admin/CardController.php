@@ -7,7 +7,6 @@ use App\Http\Requests\CardRequest;
 use App\Models\Card;
 use App\Models\Language;
 use App\Services\Vocabulary;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,19 +23,12 @@ class CardController extends Controller
     {
         $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'id';
         $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
-        $pair = $this->vocabulary->parsePairKey($request->query('pair'));
-        $complexity = $request->integer('complexity') ?: null;
-        $search = trim((string) $request->query('q'));
-        // Notes often hold alternative translations, so they can be searched too.
-        $searchColumns = $request->boolean('notes') ? ['word1', 'word2', 'notes1', 'notes2'] : ['word1', 'word2'];
-
-        $query = Card::with('lang1', 'lang2')
-            ->when($pair, fn (Builder $q) => $q->forLanguagePair(...$pair))
-            ->when($complexity, fn (Builder $q) => $q->where('complexity', $complexity))
-            ->when($search !== '', function (Builder $q) use ($search, $searchColumns) {
-                $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->whereAny($searchColumns, 'like', $like);
-            });
+        $query = $this->vocabulary->filtered(
+            $this->vocabulary->parsePairKey($request->query('pair')),
+            $request->integer('complexity') ?: null,
+            is_string($q = $request->query('q')) ? trim($q) : '',
+            $request->boolean('notes'),
+        )->with('lang1', 'lang2');
 
         if (in_array($sort, ['lang1', 'lang2'], true)) {
             $query->orderBy(Language::select('code')->whereColumn('languages.id', "cards.{$sort}_id"), $direction);

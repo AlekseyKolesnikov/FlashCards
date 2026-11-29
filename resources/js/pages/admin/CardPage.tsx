@@ -10,8 +10,9 @@ export function loader({ request }: LoaderFunctionArgs) {
 }
 
 /**
- * Add or edit a card on its own screen. Saving and cancelling return to the card list
- * with its filters (the list passes its URL as "back").
+ * Add or edit a card on its own screen. Saving and cancelling return to the screen it was
+ * opened from, with its filters: that screen passes its URL as "back", and as "backState" the
+ * state it needs back (a vocabulary card keeps its own link to the list there).
  */
 export default function CardPage() {
     const { id } = useParams();
@@ -19,7 +20,10 @@ export default function CardPage() {
     const location = useLocation();
     const navigate = useNavigate();
     const go = useGo();
-    const back = (location.state as { back?: string } | null)?.back ?? '/admin/cards';
+    const { back = '/admin/cards', backState } = (location.state ?? {}) as {
+        back?: string;
+        backState?: Record<string, unknown>;
+    };
     useTitle(id ? 'Edit card' : 'Add card');
 
     // "Save and add another" keeps both languages and the complexity (§5.2).
@@ -38,12 +42,13 @@ export default function CardPage() {
                         notice: message,
                         warning,
                         back,
+                        backState,
                     });
                 } else {
-                    go(back, { notice: message, warning });
+                    go(back, { ...backState, notice: message, warning });
                 }
             }}
-            onCancel={() => navigate(back)}
+            onCancel={() => navigate(back, { state: backState ?? null })}
         />
     );
 }

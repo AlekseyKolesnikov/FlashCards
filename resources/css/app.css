@@ -750,6 +750,52 @@ textarea:focus {
     margin-top: 0.25rem;
 }
 
+.direction-words {
+    display: block;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+}
+
+/* A card in the vocabulary (§6.7): one section per language. */
+.word-side + .word-side {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+.side-language {
+    margin: 0 0 0.25rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.progress-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.progress-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0;
+}
+
+.progress-list .button {
+    margin-top: 0;
+}
+
+.status-learning {
+    color: var(--accent);
+}
+
+.status-learned {
+    color: var(--ok);
+}
+
 .learn-header {
     max-width: 640px;
     margin: 0 auto 0.75rem;
@@ -790,6 +836,12 @@ textarea:focus {
     border-left: 3px solid var(--border);
     background: var(--bg);
     white-space: pre-line;
+}
+
+/* The examples in the question's language, below the answer's. */
+.examples.translation {
+    margin-top: 0.5rem;
+    color: var(--muted);
 }
 
 .answer-form {

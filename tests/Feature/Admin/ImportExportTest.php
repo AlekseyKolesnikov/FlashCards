@@ -265,6 +265,10 @@ class ImportExportTest extends TestCase
 
         $this->assertStringContainsString('chien', $csv);
         $this->assertStringNotContainsString('dog', $csv);
+
+        // An array parameter is ignored: everything is exported.
+        $csv = $this->get("/api/admin/export?format=csv&pair[]={$pair}")->assertOk()->streamedContent();
+        $this->assertStringContainsString('dog', $csv);
     }
 
     public function test_anki_export(): void

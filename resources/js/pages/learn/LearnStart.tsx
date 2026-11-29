@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router';
+import { Link, type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router';
 import { ApiError, api } from '../../api';
 import { requireUser } from '../../auth';
 import type { Language } from '../../types';
@@ -88,6 +88,9 @@ export default function LearnStart() {
                                 >
                                     {direction.cards_left !== null ? `Resume (${direction.cards_left} left)` : 'Start session'}
                                 </button>
+                                <Link to={`/vocabulary?direction=${direction.from.id}-${direction.to.id}`} className="direction-words">
+                                    Browse words
+                                </Link>
                             </div>
                         ))}
                     </div>

@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { Form, Link, type LoaderFunctionArgs, useLoaderData, useLocation, useSearchParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, type LoaderFunctionArgs, useLoaderData, useLocation } from 'react-router';
 import { ApiError, api } from '../../api';
 import { requireUser } from '../../auth';
+import { CardFilters, Pagination, useListParams } from '../../components/CardListing';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { config, range } from '../../config';
 import type { LanguagePair, Message } from '../../types';
@@ -37,7 +38,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export default function Cards() {
     useTitle('Cards');
     const list = useLoaderData<typeof loader>();
-    const [params] = useSearchParams();
     const location = useLocation();
     const go = useGo();
     const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -53,35 +53,7 @@ export default function Cards() {
     useEffect(() => setBulkError(null), [selected, bulkComplexity]);
 
     const here = location.pathname + location.search;
-    const sort = params.get('sort') ?? 'id';
-    const dir = params.get('dir') === 'asc' ? 'asc' : 'desc';
-    const filtered = Boolean(params.get('pair') || params.get('complexity') || params.get('q'));
-
-    /** The current URL with some parameters changed; null removes one. */
-    function withParams(changes: Record<string, string | null>): string {
-        const next = new URLSearchParams(params);
-        for (const [key, value] of Object.entries(changes)) {
-            if (value === null) {
-                next.delete(key);
-            } else {
-                next.set(key, value);
-            }
-        }
-        return `?${next}`;
-    }
-
-    // Header link that sorts by the column, toggling the direction when it is already sorted by it.
-    function sortLink(column: string, label: string) {
-        const nextDir = sort === column && dir === 'asc' ? 'desc' : 'asc';
-        const arrow = sort === column ? (dir === 'asc' ? ' ↑' : ' ↓') : '';
-
-        return (
-            <Link to={withParams({ sort: column, dir: nextDir, page: null })}>
-                {label}
-                {arrow}
-            </Link>
-        );
-    }
+    const { sort, dir, filtered, withParams, sortLink } = useListParams({ sort: 'id', dir: 'desc' }, 'pair');
 
     async function run(action: () => Promise<Message>) {
         setError(null);
@@ -162,35 +134,13 @@ export default function Cards() {
                 </Link>
             </div>
 
-            {/* A GET form: the filters become the URL's query, which loads the list. */}
-            <Form method="get" className="filters" key={location.search}>
-                <select name="pair" aria-label="Language pair" defaultValue={params.get('pair') ?? ''}>
-                    <option value="">All language pairs</option>
-                    {list.pairs.map((pair) => (
-                        <option key={pair.key} value={pair.key}>
-                            {pair.label}
-                        </option>
-                    ))}
-                </select>
-                <select name="complexity" aria-label="Complexity" defaultValue={params.get('complexity') ?? ''}>
-                    <option value="">Any complexity</option>
-                    {range(config.complexity).map((value) => (
-                        <option key={value} value={value}>
-                            Complexity {value}
-                        </option>
-                    ))}
-                </select>
-                <input type="search" name="q" defaultValue={params.get('q') ?? ''} placeholder="Search words" aria-label="Search words" />
-                <label className="filter-check">
-                    <input type="checkbox" name="notes" value="1" defaultChecked={params.has('notes')} /> Search notes
-                </label>
-                <input type="hidden" name="sort" value={sort} />
-                <input type="hidden" name="dir" value={dir} />
-                <button type="submit" className="button secondary">
-                    Filter
-                </button>
-                {filtered && <Link to="/admin/cards">Clear</Link>}
-            </Form>
+            <CardFilters
+                scope={{ name: 'pair', label: 'Language pair', all: 'All language pairs', options: list.pairs }}
+                sort={sort}
+                dir={dir}
+                clearTo="/admin/cards"
+                filtered={filtered}
+            />
 
             {error && <p className="notice danger">{error}</p>}
             {confirmDialog}
@@ -295,50 +245,6 @@ export default function Cards() {
                     <Pagination page={list.page} lastPage={list.last_page} link={(page) => withParams({ page: String(page) })} />
                 </>
             )}
-        </>
-    );
-}
-
-function Pagination({ page, lastPage, link }: { page: number; lastPage: number; link: (page: number) => string }) {
-    if (lastPage <= 1) {
-        return null;
-    }
-
-    // First, last, and two pages around the current one.
-    const pages = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, lastPage])]
-        .filter((p) => p >= 1 && p <= lastPage)
-        .sort((a, b) => a - b);
-
-    return (
-        <nav aria-label="Pages">
-            <ul className="pagination">
-                <li className={page === 1 ? 'disabled' : undefined}>
-                    {page === 1 ? <span>‹</span> : <Link to={link(page - 1)} aria-label="Previous page">‹</Link>}
-                </li>
-                {pages.map((p, i) => (
-                    <PageItem key={p} gap={i > 0 && p - pages[i - 1] > 1}>
-                        <li className={p === page ? 'active' : undefined}>
-                            {p === page ? <span aria-current="page">{p}</span> : <Link to={link(p)}>{p}</Link>}
-                        </li>
-                    </PageItem>
-                ))}
-                <li className={page === lastPage ? 'disabled' : undefined}>
-                    {page === lastPage ? <span>›</span> : <Link to={link(page + 1)} aria-label="Next page">›</Link>}
-                </li>
-            </ul>
-        </nav>
-    );
-}
-
-function PageItem({ gap, children }: { gap: boolean; children: ReactNode }) {
-    return (
-        <>
-            {gap && (
-                <li className="disabled">
-                    <span>…</span>
-                </li>
-            )}
-            {children}
         </>
     );
 }

@@ -47,6 +47,8 @@ interface AnswerResult {
     expected: string;
     notes: string | null;
     examples: string | null;
+    /** The examples in the question's language. */
+    prompt_examples: string | null;
 }
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
@@ -95,6 +97,7 @@ export default function LearnSession() {
                 expected: sideField(card, 'word', session.to.id) ?? current.expected,
                 notes: sideField(card, 'notes', session.to.id),
                 examples: sideField(card, 'examples', session.to.id),
+                prompt_examples: sideField(card, 'examples', session.from.id),
             },
         );
         setNotice(warning ?? 'Card saved.');
@@ -142,7 +145,13 @@ export default function LearnSession() {
             {content}
             {editing && result && <CardDialog cardId={result.card_id} onSaved={cardSaved} onClose={() => setEditing(false)} />}
             {reporting && result && (
-                <ReportDialog sessionId={session.id} cardId={result.card_id} to={session.to} onSent={setNotice} onClose={() => setReporting(false)} />
+                <ReportDialog
+                    url={`/learn/sessions/${session.id}/report`}
+                    body={{ card_id: result.card_id }}
+                    to={session.to}
+                    onSent={setNotice}
+                    onClose={() => setReporting(false)}
+                />
             )}
         </>
     );
@@ -280,6 +289,11 @@ function ResultView({
             {result.examples && (
                 <p className="examples" lang={session.to.code}>
                     {result.examples}
+                </p>
+            )}
+            {result.prompt_examples && (
+                <p className="examples translation" lang={session.from.code}>
+                    {result.prompt_examples}
                 </p>
             )}
 

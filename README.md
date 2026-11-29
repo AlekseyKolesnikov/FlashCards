@@ -61,8 +61,11 @@ New accounts must be activated by email. Locally, emails go to `storage/logs/lar
 
 ```
 php.exe artisan test
+npm test
 npm run typecheck
 ```
 
 PHP tests run against the `flashcards_test` MariaDB database (see `phpunit.xml`), not SQLite,
 because duplicate checks depend on MariaDB collations. MySQL must be running.
+
+React tests (`resources/js/**/*.test.tsx`) run with Vitest in jsdom, with the API mocked.

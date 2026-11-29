@@ -39,6 +39,7 @@ export default function AppLayout() {
                             </>
                         )}
                         <NavLink to="/learn">Learn</NavLink>
+                        <NavLink to="/vocabulary">Vocabulary</NavLink>
                     </nav>
                 )}
 

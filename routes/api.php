@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\LearnController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\VocabularyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('user', [LoginController::class, 'show'])->name('user');
@@ -48,8 +49,15 @@ Route::middleware(['auth', 'role:learner,admin'])->group(function () {
     Route::post('learn', [LearnController::class, 'start'])->name('learn.start');
     Route::get('learn/sessions/{session}', [LearnController::class, 'show'])->name('learn.show');
     Route::post('learn/sessions/{session}/answer', [LearnController::class, 'answer'])->name('learn.answer');
-    // Each report is an email, so the number per minute is limited.
-    Route::post('learn/sessions/{session}/report', [LearnController::class, 'report'])->middleware('throttle:6,1')->name('learn.report');
+    // Each report is an email, so the number per minute is limited (the "reports" limiter
+    // in AppServiceProvider, shared by both places reports come from).
+    Route::post('learn/sessions/{session}/report', [LearnController::class, 'report'])->middleware('throttle:reports')->name('learn.report');
+
+    Route::get('vocabulary', [VocabularyController::class, 'index'])->name('vocabulary.index');
+    Route::post('vocabulary/next-session', [VocabularyController::class, 'add'])->name('vocabulary.add');
+    Route::get('vocabulary/{card}', [VocabularyController::class, 'show'])->name('vocabulary.show');
+    Route::post('vocabulary/{card}/report', [VocabularyController::class, 'report'])->middleware('throttle:reports')->name('vocabulary.report');
+
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
 });

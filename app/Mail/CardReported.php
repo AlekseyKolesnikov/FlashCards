@@ -23,6 +23,8 @@ class CardReported extends Mailable
         public ?string $correction,
         public ?string $comment,
         public string $cardUrl,
+        /** Reported from the vocabulary screen (§6.7) rather than while learning. */
+        public bool $fromVocabulary = false,
     ) {}
 
     public function envelope(): Envelope
