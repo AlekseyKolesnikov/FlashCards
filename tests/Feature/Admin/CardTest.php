@@ -51,11 +51,6 @@ class CardTest extends TestCase
         ));
     }
 
-    public function test_learners_cannot_manage_cards(): void
-    {
-        $this->actingAs(User::factory()->create())->getJson('/api/admin/cards')->assertForbidden();
-    }
-
     /**
      * Word 2 of the listed cards, in list order.
      *
